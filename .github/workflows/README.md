@@ -7,14 +7,47 @@ Este documento describe los workflows de CI/CD utilizados en la organización `l
 Los siguientes workflows han sido reemplazados por nuevas versiones más eficientes y centralizadas. No se recomienda su uso en nuevos proyectos.
 
 ### ❌ `pr-check.yml`
-*   **Estado:** Deprecated.
-*   **Función original:** Ejecutar tests y linter en cada Pull Request.
-*   **Reemplazo:** Integrado en pipelines más modernos o no requerido en el flujo actual simplificado.
+*   **Estado:** Deprecated para proyectos nuevos. Lo siguen usando FTP-service e installations, y hay PRs abiertos que lo añaden a TaskFlow y usersmanager: no borrar mientras lo llamen.
+*   **Función original:** Compilar `./cmd/service` y ejecutar los tests en cada Pull Request de un servicio Kratos.
+*   **Reemplazo:** `go-test.yml` (ver abajo).
 
 ### ❌ `build-push.yml`
 *   **Estado:** Deprecated.
 *   **Función original:** Construcción y subida de imágenes Docker con gestión compleja de caché y notificaciones.
 *   **Reemplazo:** Reemplazado por `kratos-deploy-pipeline.yml` (centralizado) y `deploy.yml` (local).
+
+---
+
+## ✅ Workflows Activos (cualquier servicio Go)
+
+### 🧪 `go-test.yml` (Centralizado)
+Tests de Pull Request para cualquier servicio Go, use o no Kratos.
+
+*   **Ubicación:** `liftelimasd/.github/.github/workflows/go-test.yml` (Repositorio de organización).
+*   **Función:** Compilar todos los paquetes y ejecutar los tests. La versión de Go se lee del `go.mod` del proyecto.
+*   **Entradas:**
+    *   `working_dir`: carpeta que contiene el `go.mod`. Por defecto `.`.
+    *   `packages`: paquetes que se prueban, separados por espacios. Por defecto `./...`.
+*   **Cómo usar:** crear `.github/workflows/test.yml` en el repositorio del proyecto con este contenido. Mantiene `workflow_call` para que el `deploy.yml` del proyecto pueda seguir llamándolo antes de desplegar.
+
+```yml
+name: Tests
+
+on:
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: liftelimasd/.github/.github/workflows/go-test.yml@main
+    with:
+      working_dir: "."
+```
 
 ---
 
