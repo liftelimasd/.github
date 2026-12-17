@@ -1,0 +1,51 @@
+name: Org Go Test
+
+# Tests de PR para cualquier servicio Go de la organización, use o no Kratos.
+# No asume ninguna estructura de carpetas: solo necesita un go.mod.
+
+on:
+  workflow_call:
+    inputs:
+      working_dir:
+        description: "Carpeta que contiene el go.mod"
+        type: string
+        default: "."
+      packages:
+        description: "Paquetes que se prueban, separados por espacios"
+        type: string
+        default: "./..."
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: go-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.working_dir }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: ${{ inputs.working_dir }}/go.mod
+          cache: true
+          cache-dependency-path: ${{ inputs.working_dir }}/go.sum
+
+      # go test no compila los paquetes que no tienen tests; go build sí.
+      - name: Build
+        run: go build ./...
+
+      - name: Run tests
+        env:
+          PACKAGES: ${{ inputs.packages }}
+        # Sin comillas a propósito: PACKAGES puede traer varios paquetes.
+        run: go test $PACKAGES -count=1
