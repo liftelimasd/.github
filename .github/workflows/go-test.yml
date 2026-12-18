@@ -14,6 +14,14 @@ on:
         description: "Paquetes que se prueban, separados por espacios"
         type: string
         default: "./..."
+      private_modules:
+        description: "Módulos privados de la organización (GOPRIVATE), p. ej. github.com/liftelimasd/*. Vacío: ninguno"
+        type: string
+        default: ""
+    secrets:
+      go_modules_token:
+        description: "Token de solo lectura sobre los repos de private_modules. Obligatorio si private_modules no está vacío"
+        required: false
 
 permissions:
   contents: read
@@ -29,6 +37,11 @@ jobs:
         shell: bash
         working-directory: ${{ inputs.working_dir }}
 
+    env:
+      # Vacío no cambia nada. Con valor, esos módulos se bajan directamente de
+      # GitHub, sin proxy ni sumdb públicos, que no los ven.
+      GOPRIVATE: ${{ inputs.private_modules }}
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -39,6 +52,20 @@ jobs:
           go-version-file: ${{ inputs.working_dir }}/go.mod
           cache: true
           cache-dependency-path: ${{ inputs.working_dir }}/go.sum
+
+      # El token va en la configuración de git del runner, que se destruye al
+      # terminar; nunca se imprime ni se guarda en la caché de módulos.
+      - name: Módulos privados
+        if: ${{ inputs.private_modules != '' }}
+        env:
+          GO_MODULES_TOKEN: ${{ secrets.go_modules_token }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GO_MODULES_TOKEN" ]; then
+            echo "::error::private_modules necesita el secreto go_modules_token"
+            exit 1
+          fi
+          git config --global url."https://x-access-token:${GO_MODULES_TOKEN}@github.com/liftelimasd/".insteadOf "https://github.com/liftelimasd/"
 
       # go test no compila los paquetes que no tienen tests; go build sí.
       - name: Build
