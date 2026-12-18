@@ -28,6 +28,9 @@ Tests de Pull Request para cualquier servicio Go, use o no Kratos.
 *   **Entradas:**
     *   `working_dir`: carpeta que contiene el `go.mod`. Por defecto `.`.
     *   `packages`: paquetes que se prueban, separados por espacios. Por defecto `./...`.
+    *   `private_modules`: módulos privados de la organización (`GOPRIVATE`), p. ej. `github.com/liftelimasd/*`. Por defecto vacío.
+*   **Secretos:**
+    *   `go_modules_token`: token de solo lectura sobre los repos privados que se importan. Obligatorio si `private_modules` no está vacío. Se pasa con `secrets: go_modules_token: ${{ secrets.GO_MODULES_TOKEN }}`; si el proyecto lo llama desde su `deploy.yml`, ahí hace falta `secrets: inherit`.
 *   **Cómo usar:** crear `.github/workflows/test.yml` en el repositorio del proyecto con este contenido. Mantiene `workflow_call` para que el `deploy.yml` del proyecto pueda seguir llamándolo antes de desplegar.
 
 ```yml
